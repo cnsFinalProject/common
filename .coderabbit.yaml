@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: ko-KR
+tone_instructions: "영향을 받는 호출 서비스와 호환성 문제 및 확인 방법을 한국어로 간결하게 제시한다."
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - "^develop$"
+      - "^main$"
+  path_instructions:
+    - path: "**/*.java"
+      instructions: >-
+        공개 타입과 메서드의 호환성을 확인한다. 서비스 고유 기능이나 환경 설정이
+        공통 라이브러리에 들어가는지 확인한다.
