@@ -1,0 +1,10 @@
+plugins {
+  // 로컬에 JDK 21이 없으면 Gradle이 내려받아 쓴다. 서비스와 같은 Java 21로 빌드하기 위해서다.
+  id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'common'
+
+include 'common-core'
+include 'common-web'
+include 'common-messaging'

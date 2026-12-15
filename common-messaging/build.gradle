@@ -1,0 +1,12 @@
+// outbox 발행·중복 수신 막기·Kafka 재시도/DLT, JPA 공통(BaseTimeEntity, ConditionalUpdate), ShedLock.
+// traceId를 TraceIdFilter에서 꺼내므로 common-web 위에 올린다.
+dependencies {
+  api project(':common-web')
+
+  // compileOnly는 모듈 사이에 넘어가지 않아서, TraceIdFilter·JsonMapper를 컴파일하려면 여기도 적는다.
+  compileOnly 'org.springframework.boot:spring-boot-starter-webmvc'
+  compileOnly 'org.springframework.boot:spring-boot-starter-data-jpa'
+  compileOnly 'org.springframework.boot:spring-boot-starter-kafka'
+  compileOnly "net.javacrumbs.shedlock:shedlock-spring:${rootProject.shedlockVersion}"
+  compileOnly "net.javacrumbs.shedlock:shedlock-provider-jdbc-template:${rootProject.shedlockVersion}"
+}

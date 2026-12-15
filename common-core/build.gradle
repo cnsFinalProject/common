@@ -1,0 +1,4 @@
+// 오류 코드·오류 응답·커서 페이지. 스프링은 HttpStatus만 쓴다.
+dependencies {
+  compileOnly 'org.springframework:spring-web'
+}
