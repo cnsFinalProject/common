@@ -1,0 +1,8 @@
+// 예외 처리기, @CurrentUser, traceId 필터, Swagger, 서비스 간 호출(OpenFeign).
+dependencies {
+  api project(':common-core')
+
+  compileOnly 'org.springframework.boot:spring-boot-starter-webmvc'
+  compileOnly 'org.springframework.cloud:spring-cloud-starter-openfeign'
+  compileOnly "org.springdoc:springdoc-openapi-starter-webmvc-ui:${rootProject.springdocVersion}"
+}
