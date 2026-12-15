@@ -12,7 +12,7 @@ import tools.jackson.databind.json.JsonMapper;
  * 시간 제한은 application.yml의 spring.cloud.openfeign.client.config에서 정한다.
  * 실패한 호출을 다시 보내지 않는다(Spring Cloud OpenFeign 기본값). PIN 승인 토큰처럼 한 번만 써야 하는 호출이 있어서다.
  */
-@Configuration(proxyBeanMethods = false)
+@Configuration
 @EnableFeignClients(basePackages = "com.br")
 public class FeignCommonConfig {
 
