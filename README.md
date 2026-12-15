@@ -49,3 +49,14 @@ dependencies {
 3. 태그 전에 서비스에서 시험하려면 이 저장소에서 `./gradlew publishToMavenLocal`을 하고, 서비스 `repositories`에 `mavenLocal()`을 더합니다. 버전은 `0.1.0-SNAPSHOT`입니다.
 
 공개 타입과 메서드는 여러 서비스가 씁니다. 이름이나 시그니처를 바꿔야 하면 새 버전으로 내고, 쓰는 서비스를 PR에 적습니다.
+
+## 팀 개발 공통 규칙
+
+백엔드 서비스가 코드를 쓸 때 같이 지키는 규칙의 원본은 [docs/개발_공통_규칙.md](docs/개발_공통_규칙.md)입니다. 각 서비스 저장소 `AGENTS.md`의 「공통 규칙」 부분은 이 파일의 복사본이라, 사람과 AI 도구가 같은 규칙을 읽습니다.
+
+규칙을 고칠 때는 이 파일만 고치고, `scripts/sync_agents.py`로 서비스 저장소의 복사본을 맞춘 뒤 저장소마다 PR을 올립니다.
+
+```bash
+py scripts/sync_agents.py ../contract-service ../document-service   # 복사본 바꾸기
+py scripts/sync_agents.py --check ../contract-service               # 다르면 종료 코드 1
+```
