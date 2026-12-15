@@ -14,10 +14,12 @@ public class BusinessException extends RuntimeException {
     private final ErrorCode errorCode;
     private final Map<String, Object> details;
 
+    /** 일반적으로 details 넣을거 없으면 이놈 사용 **/
     public BusinessException(ErrorCode errorCode) {
         this(errorCode, Map.of());
     }
 
+    /** 일반적으로 details 넣어야될게 있으면 이놈 사용 **/
     public BusinessException(ErrorCode errorCode, Map<String, Object> details) {
         this(errorCode, errorCode.message(), details);
     }
