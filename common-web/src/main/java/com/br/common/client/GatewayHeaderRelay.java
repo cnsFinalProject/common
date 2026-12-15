@@ -24,6 +24,7 @@ class GatewayHeaderRelay implements RequestInterceptor {
             GatewayHeaders.SIGNUP_ID,
             GatewayHeaders.DEVICE_ID);
 
+    /** FeignClient 나가기 전에 헤더 세팅  **/
     @Override
     public void apply(RequestTemplate template) {
         putIfAbsent(template, GatewayHeaders.TRACE_ID, TraceIdFilter.current());

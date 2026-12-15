@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Configuration;
  * Swagger(springdoc) 공통 설정. 문서는 /swagger-ui.html, JSON은 /v3/api-docs.
  * gateway는 이 주소를 밖으로 열지 않는다. 각 API 설명 첫 줄에는 API ID와 기능 ID를 적는다.
  */
-@Configuration(proxyBeanMethods = false)
+@Configuration
 public class OpenApiConfig {
 
     static {

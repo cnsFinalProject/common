@@ -9,9 +9,9 @@ import java.util.Map;
  *
  * <pre>
  * try {
- *     userClient.summary(userId);
+ *     contractClient.get(contractId);
  * } catch (InternalApiException e) {
- *     if (e.is("NOT_FOUND")) {
+ *     if (e.is("CONTRACT_NOT_FOUND")) {
  *         throw new BusinessException(CommonErrorCode.NOT_PARTY);
  *     }
  *     throw e;

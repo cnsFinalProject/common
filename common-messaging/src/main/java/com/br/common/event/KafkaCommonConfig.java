@@ -19,7 +19,7 @@ import org.springframework.util.backoff.FixedBackOff;
 /**
  * 받는 쪽 공통 설정. Spring Boot가 이 빈들을 @KafkaListener 컨테이너에 자동으로 붙인다.
  */
-@Configuration(proxyBeanMethods = false)
+@Configuration
 public class KafkaCommonConfig {
 
     /** 1초 간격으로 3번 다시 해도 실패하면 "<토픽>.DLT"로 보낸다. 알람은 DLT를 보고 건다. */

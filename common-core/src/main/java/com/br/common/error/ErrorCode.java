@@ -3,7 +3,7 @@ package com.br.common.error;
 import org.springframework.http.HttpStatus;
 
 /**
- * API 명세 '오류 코드' 시트의 한 줄.
+ * API 명세서 v0.6 「오류 코드」 탭의 한 줄.
  * 공통 코드는 CommonErrorCode에, 서비스 전용 코드는 서비스마다 enum을 따로 만들어 이 인터페이스를 구현한다.
  */
 public interface ErrorCode {
