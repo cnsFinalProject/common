@@ -1,0 +1,17 @@
+name: Common CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: cnsFinalProject/infrastructure/.github/workflows/reusable-service-ci.yml@5d1bad71677a575d6bc9e86b4844272fe9da713f
+    with:
+      service-name: common
+      use-default-java-image: false
