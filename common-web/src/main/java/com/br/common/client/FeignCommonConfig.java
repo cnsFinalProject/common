@@ -16,6 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
 @EnableFeignClients(basePackages = "com.br")
 public class FeignCommonConfig {
 
+    // OpenFeign 흐름에서 Interceptor 등록 (GatewayHeaderRelay)
     @Bean
     RequestInterceptor gatewayHeaderRelay() {
         return new GatewayHeaderRelay();

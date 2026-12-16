@@ -6,6 +6,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
+ * 커스텀 어노테이션을 위한 설정
  * 컨트롤러 파라미터에 붙이면 gateway 헤더로 AuthUser를 채워 준다.
  * X-User-Id가 없으면 401 UNAUTHENTICATED로 끝난다.
  *

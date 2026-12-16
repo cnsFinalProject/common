@@ -24,6 +24,7 @@ public class TraceIdFilter extends OncePerRequestFilter {
     public static final String MDC_KEY = "traceId";
     private static final Pattern ALLOWED = Pattern.compile("[A-Za-z0-9-]{1,64}");
 
+    // Gateway에서 달고 오는 traceId 서블릿 헤더에 세팅
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
