@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 public interface OutboxEventRepository extends JpaRepository<OutboxEvent, Long> {
 
+    // 1초 배치에서 Outbox 안에서 PENDING인거 찾아야해서
     List<OutboxEvent> findByStatusOrderByIdAsc(OutboxEvent.Status status, Limit limit);
 
     @Transactional

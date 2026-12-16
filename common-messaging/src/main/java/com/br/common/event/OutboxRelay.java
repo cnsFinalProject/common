@@ -8,6 +8,7 @@ import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Limit;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Component;
 public class OutboxRelay {
 
     private static final Logger log = LoggerFactory.getLogger(OutboxRelay.class);
+    private static final int STUCK_ALERT_ATTEMPTS = 10;
 
     private final OutboxEventRepository repository;
     private final KafkaTemplate<String, String> kafkaTemplate;
@@ -39,8 +41,8 @@ public class OutboxRelay {
         this.sendTimeoutMs = sendTimeoutMs;
     }
 
-    @Scheduled(fixedDelayString = "${nod.outbox.relay-delay-ms:1000}")
-    @SchedulerLock(name = "outbox-relay", lockAtMostFor = "PT1M")
+    @Scheduled(fixedDelayString = "${nod.outbox.relay-delay-ms:1000}") // relay()가 완전히 끝난 뒤 1초 후
+    @SchedulerLock(name = "outbox-relay") // 기본 PT10M: batch 100건 × 5초 제한(최대 500초)보다 길어야 두 Pod가 겹치지 않는다
     public void relay() {
         publishPending();
     }
@@ -56,8 +58,10 @@ public class OutboxRelay {
                 if (e instanceof InterruptedException) {
                     Thread.currentThread().interrupt();
                 }
-                log.warn("outbox 발행 실패 id={} type={} attempts={}", event.getId(), event.getEventType(),
-                        event.getAttempts() + 1, e);
+                int attempts = event.getAttempts() + 1;
+                // 실패한 줄 뒤는 모두 멈춰 있으므로, 계속 막히면 error로 올려 알람이 걸리게 한다
+                log.atLevel(attempts >= STUCK_ALERT_ATTEMPTS ? Level.ERROR : Level.WARN).setCause(e)
+                        .log("outbox 발행 실패 id={} type={} attempts={}", event.getId(), event.getEventType(), attempts);
                 repository.markFailed(event.getId(), truncate(e.toString()));
                 break;
             }

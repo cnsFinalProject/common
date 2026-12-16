@@ -8,7 +8,8 @@ public interface ProcessedEventRepository extends JpaRepository<ProcessedEvent, 
 
     /**
      * 처음 받은 이벤트면 1, 이미 처리한 이벤트면 0.
-     * JPA save로 넣으면 중복 키 예외가 트랜잭션 전체를 롤백 대상으로 만들어서 INSERT IGNORE로 쓴다.
+     * existsById + save 조합이면 동시에 들어왔을때 existsById에서 동시성 발생.
+     * 그래서 INSERT IGNORE로 쓴다.
      */
     @Modifying
     @Query(value = """

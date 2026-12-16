@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.slf4j.MDC;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -18,6 +17,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -47,7 +47,7 @@ public class GlobalExceptionHandler {
         List<ErrorResponse.FieldError> fieldErrors = e.getBindingResult().getFieldErrors().stream()
                 .map(fe -> new ErrorResponse.FieldError(fe.getField(), fe.getDefaultMessage()))
                 .toList();
-        return validationFailed(fieldErrors);
+        return respond(CommonErrorCode.VALIDATION_FAILED, fieldErrors);
     }
 
     /** @PathVariable, @RequestParam에 붙인 제약(@Min 등) 실패 */
@@ -59,53 +59,51 @@ public class GlobalExceptionHandler {
                                 result.getMethodParameter().getParameterName(),
                                 error.getDefaultMessage())))
                 .toList();
-        return validationFailed(fieldErrors);
+        return respond(CommonErrorCode.VALIDATION_FAILED, fieldErrors);
     }
 
-    /** JSON이 깨졌거나 타입이 안 맞음, 필수 칸·헤더·파일이 빠짐 */
+    /** JSON이 깨졌거나 타입이 안 맞음, 필수 칸·헤더·파일이 빠짐, 파일이 너무 큼 */
     @ExceptionHandler({
             HttpMessageNotReadableException.class,
             MethodArgumentTypeMismatchException.class,
             MissingServletRequestParameterException.class,
             MissingRequestHeaderException.class,
             MissingServletRequestPartException.class,
-            HttpMediaTypeNotSupportedException.class
+            HttpMediaTypeNotSupportedException.class,
+            MaxUploadSizeExceededException.class
     })
     public ResponseEntity<ErrorResponse> handleMalformed(Exception e) {
         log.info("VALIDATION_FAILED {}", e.getMessage());
-        return validationFailed(List.of());
+        return respond(CommonErrorCode.VALIDATION_FAILED, List.of());
     }
 
     /** 다른 서비스를 부르다 시간 초과나 연결 실패. 다시 보내지 않고 바로 503으로 답한다. */
     @ExceptionHandler(RetryableException.class)
     public ResponseEntity<ErrorResponse> handleUpstreamTimeout(RetryableException e) {
         log.warn("UPSTREAM_UNAVAILABLE {}", e.getMessage());
-        CommonErrorCode code = CommonErrorCode.UPSTREAM_UNAVAILABLE;
-        return respond(code, code.message(), List.of(), Map.of());
+        return respond(CommonErrorCode.UPSTREAM_UNAVAILABLE, List.of());
     }
 
     /** 없는 주소, 맞지 않는 메서드. gateway와 같이 404 NOT_FOUND로 답한다. */
     @ExceptionHandler({NoResourceFoundException.class, HttpRequestMethodNotSupportedException.class})
     public ResponseEntity<ErrorResponse> handleNotFound(Exception e) {
-        return respond(CommonErrorCode.NOT_FOUND, CommonErrorCode.NOT_FOUND.message(), List.of(), Map.of());
+        return respond(CommonErrorCode.NOT_FOUND, List.of());
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception e) {
         log.error("INTERNAL_ERROR", e);
-        return respond(CommonErrorCode.INTERNAL_ERROR, CommonErrorCode.INTERNAL_ERROR.message(), List.of(), Map.of());
+        return respond(CommonErrorCode.INTERNAL_ERROR, List.of());
     }
 
-    private ResponseEntity<ErrorResponse> validationFailed(List<ErrorResponse.FieldError> fieldErrors) {
-        CommonErrorCode code = CommonErrorCode.VALIDATION_FAILED;
+    private static ResponseEntity<ErrorResponse> respond(ErrorCode code, List<ErrorResponse.FieldError> fieldErrors) {
         return respond(code, code.message(), fieldErrors, Map.of());
     }
 
-    private ResponseEntity<ErrorResponse> respond(ErrorCode code, String message,
-                                                  List<ErrorResponse.FieldError> fieldErrors,
-                                                  Map<String, Object> details) {
-        String traceId = MDC.get(TraceIdFilter.MDC_KEY);
+    private static ResponseEntity<ErrorResponse> respond(ErrorCode code, String message,
+                                                         List<ErrorResponse.FieldError> fieldErrors,
+                                                         Map<String, Object> details) {
         return ResponseEntity.status(code.status())
-                .body(ErrorResponse.of(code, message, fieldErrors, details, traceId));
+                .body(new ErrorResponse(code.name(), message, fieldErrors, details, TraceIdFilter.current()));
     }
 }

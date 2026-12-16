@@ -6,7 +6,6 @@ import com.br.common.error.ErrorResponse;
 import feign.Response;
 import feign.codec.ErrorDecoder;
 import java.io.InputStream;
-import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -49,9 +48,7 @@ class InternalApiErrorDecoder implements ErrorDecoder {
         }
 
         log.info("내부 호출 오류 {} {} {}", methodKey, response.status(), body.code());
-        return new InternalApiException(
-                new RemoteErrorCode(body.code(), status, body.message()),
-                body.details() == null ? Map.of() : body.details());
+        return new InternalApiException(new RemoteErrorCode(body.code(), status, body.message()), body.details());
     }
 
     private ErrorResponse readErrorBody(Response response) {
