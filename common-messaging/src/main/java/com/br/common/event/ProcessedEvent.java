@@ -22,16 +22,4 @@ public class ProcessedEvent {
 
     protected ProcessedEvent() {
     }
-
-    public String getEventId() {
-        return eventId;
-    }
-
-    public String getEventType() {
-        return eventType;
-    }
-
-    public Instant getProcessedAt() {
-        return processedAt;
-    }
 }

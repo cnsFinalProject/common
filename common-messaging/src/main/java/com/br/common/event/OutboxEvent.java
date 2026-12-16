@@ -92,15 +92,7 @@ public class OutboxEvent {
         return traceId;
     }
 
-    public Status getStatus() {
-        return status;
-    }
-
     public int getAttempts() {
         return attempts;
-    }
-
-    public Instant getPublishedAt() {
-        return publishedAt;
     }
 }

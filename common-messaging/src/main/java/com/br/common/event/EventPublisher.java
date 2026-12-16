@@ -34,6 +34,7 @@ public class EventPublisher {
      * @param messageKey Kafka 키. 같은 키는 보낸 순서대로 받는다. 계약 이벤트는 contractId
      * @param payload    API 명세 이벤트 탭의 내용 칸을 담은 record
      */
+    // MANDATORY : 기존 Outer 트랜잭션 있어야만 합류 , 없으면 에러
     @Transactional(propagation = Propagation.MANDATORY)
     public void publish(String eventType, String messageKey, Object payload) {
         String json = jsonMapper.writeValueAsString(payload);

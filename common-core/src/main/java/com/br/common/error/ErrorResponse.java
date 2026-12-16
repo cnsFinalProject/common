@@ -18,9 +18,4 @@ public record ErrorResponse(
 
     public record FieldError(String field, String reason) {
     }
-
-    public static ErrorResponse of(ErrorCode code, String message, List<FieldError> fieldErrors,
-                                   Map<String, Object> details, String traceId) {
-        return new ErrorResponse(code.name(), message, fieldErrors, details, traceId);
-    }
 }

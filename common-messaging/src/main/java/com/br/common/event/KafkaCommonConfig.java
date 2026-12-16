@@ -27,7 +27,10 @@ public class KafkaCommonConfig {
     CommonErrorHandler kafkaErrorHandler(KafkaTemplate<String, String> kafkaTemplate) {
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(kafkaTemplate,
                 (record, e) -> new TopicPartition(record.topic() + ".DLT", -1));
-        return new DefaultErrorHandler(recoverer, new FixedBackOff(1000L, 3L));
+        DefaultErrorHandler handler = new DefaultErrorHandler(recoverer, new FixedBackOff(1000L, 3L));
+        // eventId 헤더 없음 같은 잘못된 메시지는 다시 해도 같으니 바로 DLT로 보낸다
+        handler.addNotRetryableExceptions(IllegalArgumentException.class);
+        return handler;
     }
 
     /** 이벤트 헤더의 traceId를 MDC에 넣어 리스너 로그에도 보낸 요청의 traceId가 찍히게 한다. */
