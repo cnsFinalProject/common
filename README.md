@@ -16,7 +16,7 @@
 | `common-web` | `GlobalExceptionHandler`, `auth`(`@CurrentUser`), `web`(traceId 필터·Swagger), `client`(OpenFeign 공통 설정) | webmvc, openfeign, springdoc |
 | `common-messaging` | `event`(outbox 발행·중복 수신 막기·Kafka DLT), `persistence`(`BaseTimeEntity`, `ConditionalUpdate`, ShedLock) | data-jpa, kafka, shedlock |
 
-위 모듈이 아래 모듈을 끌고 옵니다. `common-messaging` 하나만 받으면 `common-web`, `common-core`도 같이 들어옵니다.
+위 모듈이 아래 모듈을 끌고 옵니다. `common-messaging` 하나만 받으면 `common-web`, `common-core`도 같이 들어옵니다. admin-service는 이벤트를 쓰지 않고 DB에 공통 표가 없어 `common-web`만 받습니다.
 
 스프링 라이브러리는 `compileOnly`로만 씁니다. 버전은 서비스의 starter가 정하고, 공통 모듈이 서비스의 스프링 버전을 바꾸지 않습니다. 대신 위 표의 의존성이 서비스 `build.gradle`에 있어야 합니다.
 
@@ -40,7 +40,7 @@ dependencies {
 @AutoConfigurationPackage(basePackages = "com.br")
 ```
 
-`V1__common_tables.sql`(`outbox_event`, `processed_event`, `shedlock`)은 jar에 넣지 않았습니다. 서비스마다 Flyway 이력이 따로 있어서, jar 안의 V1이 바뀌면 이미 올라간 서비스가 체크섬 불일치로 뜨지 않습니다. 기준 파일은 `common-messaging/sql/`에 두고, 서비스는 자기 `db/migration`에 복사본을 그대로 둡니다.
+`V1__common_tables.sql`(`tb_otbx_evt_t`, `tb_prcs_evt_l`, `shedlock`)은 jar에 넣지 않았습니다. 표 · 열 이름은 DB 데이터 표준을 따르고, DB 담당이 DB 원본 스키마에서 만든 파일입니다. 서비스마다 Flyway 이력이 따로 있어서, jar 안의 V1이 바뀌면 이미 올라간 서비스가 체크섬 불일치로 뜨지 않습니다. 기준 파일은 `common-messaging/sql/`에 두고, `common-messaging`을 받는 서비스는 자기 `db/migration`에 복사본을 그대로 둡니다. admin은 복사하지 않습니다.
 
 ## 버전 내기
 
