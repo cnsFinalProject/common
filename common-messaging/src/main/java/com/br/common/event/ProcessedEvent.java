@@ -7,17 +7,17 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 @Entity
-@Table(name = "processed_event")
+@Table(name = "tb_prcs_evt_l")
 public class ProcessedEvent {
 
     @Id
-    @Column(name = "event_id", length = 36, columnDefinition = "char(36)")
+    @Column(name = "evt_id", length = 36, columnDefinition = "char(36)")
     private String eventId;
 
-    @Column(name = "event_type", nullable = false, length = 100)
+    @Column(name = "evt_type_cd", nullable = false, length = 50)
     private String eventType;
 
-    @Column(name = "processed_at", nullable = false)
+    @Column(name = "prcs_dt", nullable = false)
     private Instant processedAt;
 
     protected ProcessedEvent() {

@@ -26,6 +26,7 @@ common-messaging ──api──> common-web ──api──> common-core
 | `common-messaging` | outbox 발행, 중복 수신 막기, Kafka 재시도·DLT, JPA 공통, ShedLock | data-jpa, kafka, shedlock |
 
 - 서비스는 `common-messaging` 하나만 받으면 세 모듈이 다 들어온다. 모듈끼리의 의존은 `api project(...)`로 걸려서 pom에도 적힌다.
+- admin-service는 `common-web`만 받는다. 이벤트를 보내지도 받지도 않고, `admin_db`에 공통 표(outbox · 처리 이력 · shedlock)가 없다. `common-messaging`을 받으면 `OutboxRelay`가 없는 표를 1초마다 조회한다.
 - 스프링 라이브러리는 전부 `compileOnly`다. 실제 버전은 서비스의 starter가 정한다. 그래서 공통 모듈이 서비스의 스프링 버전을 바꾸지 않는다. 대신 서비스 `build.gradle`에 위 표의 starter가 있어야 한다.
 - `compileOnly`는 모듈 사이에 넘어가지 않는다. 아래 모듈의 스프링 타입을 컴파일하려면 그 모듈 `build.gradle`에도 다시 적는다(`common-messaging`이 webmvc를 다시 적는 이유).
 - 팀 기준 버전은 루트 `build.gradle`의 `ext`에 있다. Spring Boot 4.1.3, Spring Cloud 2025.1.5, springdoc 3.1.1, ShedLock 7.12.0, Java 21. 서비스가 올리면 여기도 같이 올린다.
@@ -82,14 +83,14 @@ common-messaging ──api──> common-web ──api──> common-core
 
 | 클래스 | 하는 일 |
 |---|---|
-| `event.EventPublisher` | `publish(eventType, messageKey, payload)`. Kafka로 바로 보내지 않고 `outbox_event`에 한 줄 쓴다. 상태 변경과 같은 트랜잭션 안에서만 부를 수 있다(`MANDATORY`) |
-| `event.OutboxRelay` | 1초마다 `PENDING` 줄을 id 순서로 최대 100건 Kafka에 보낸다. 토픽 = `eventType`, 키 = `messageKey`, 헤더에 `eventId`·`traceId`. ShedLock으로 Pod 하나만 돈다. 한 건 실패하면 그 뒤는 다음 차례로 미뤄 순서를 지킨다 |
-| `event.OutboxEvent`, `event.OutboxEventRepository` | `outbox_event` 표와 그 조회·상태 변경 쿼리 |
+| `event.EventPublisher` | `publish(eventType, messageKey, payload)`. Kafka로 바로 보내지 않고 outbox 표(`tb_otbx_evt_t`)에 한 줄 쓴다. `messageKey`는 계약 ID · 회원 ID 같은 숫자 문자열이어야 한다(DB 열 `aggr_sn`이 BIGINT, 숫자가 아니면 `IllegalArgumentException`). 상태 변경과 같은 트랜잭션 안에서만 부를 수 있다(`MANDATORY`) |
+| `event.OutboxRelay` | 1초마다 `PENDING` 줄을 sn 순서로 최대 100건 Kafka에 보낸다. 토픽 = `eventType`, 키 = `messageKey`, 헤더에 `eventId`·`traceId`. ShedLock으로 Pod 하나만 돈다. 한 건 실패하면 그 뒤는 다음 차례로 미뤄 순서를 지킨다 |
+| `event.OutboxEvent`, `event.OutboxEventRepository` | `tb_otbx_evt_t`(아웃박스이벤트거래) 표와 그 조회·상태 변경 쿼리 |
 | `event.ProcessedEvents` | 리스너에서 `firstTime(record)`를 부르면 처음 받은 이벤트일 때만 `true`. 업무 처리와 같은 트랜잭션이라 롤백되면 기록도 같이 사라진다 |
-| `event.ProcessedEvent`, `event.ProcessedEventRepository` | `processed_event` 표. `INSERT IGNORE`로 넣는다(JPA save의 중복 키 예외가 트랜잭션 전체를 롤백 대상으로 만들어서) |
+| `event.ProcessedEvent`, `event.ProcessedEventRepository` | `tb_prcs_evt_l`(처리이벤트이력) 표. `INSERT IGNORE`로 넣는다(JPA save의 중복 키 예외가 트랜잭션 전체를 롤백 대상으로 만들어서) |
 | `event.KafkaCommonConfig` | 리스너 실패 시 1초 간격 3번 재시도 후 `<토픽>.DLT`로 보낸다. 이벤트 헤더의 traceId를 MDC에 넣는다 |
 | `event.EventHeaders` | Kafka 헤더 이름 `eventId`, `traceId` |
-| `persistence.BaseTimeEntity` | `created_at`, `updated_at`(UTC `Instant`)을 가진 엔티티가 상속한다 |
+| `persistence.BaseTimeEntity` | `crt_dt`(생성일시), `mdfcn_dt`(수정일시)(UTC `Instant`)을 가진 엔티티가 상속한다. DB 데이터 표준의 공통 열 이름이다 |
 | `persistence.ConditionalUpdate` | `UPDATE ... WHERE id = ? AND status = ?`가 바꾼 줄 수를 확인한다. 0줄이면 409 `INVALID_STATE` + `details.status` |
 | `persistence.SchedulingConfig` | `@EnableScheduling` + ShedLock(JDBC, DB 시각 사용, 기본 최대 10분) |
 
@@ -97,13 +98,13 @@ common-messaging ──api──> common-web ──api──> common-core
 
 | 키 | 기본 | 뜻 |
 |---|---|---|
-| `nod.outbox.relay-delay-ms` | 1000 | relay 간격 |
-| `nod.outbox.batch-size` | 100 | 한 번에 보낼 최대 건수 |
-| `nod.outbox.send-timeout-ms` | 5000 | Kafka 전송 대기 시간 |
+| `br.outbox.relay-delay-ms` | 1000 | relay 간격 |
+| `br.outbox.batch-size` | 100 | 한 번에 보낼 최대 건수 |
+| `br.outbox.send-timeout-ms` | 5000 | Kafka 전송 대기 시간 |
 
 ### SQL
 
-`common-messaging/sql/V1__common_tables.sql`에 `outbox_event`, `processed_event`, `shedlock` 세 표가 있다. **jar에는 넣지 않는다.** 서비스마다 Flyway 이력이 따로라서, jar 안의 V1이 바뀌면 이미 올라간 서비스가 체크섬 불일치로 뜨지 않는다. 서비스는 자기 `db/migration`에 복사본을 두고, 자기 표는 V2부터 쓴다. 이 파일을 바꿔야 하면 V1을 고치지 말고 서비스마다 새 버전 파일로 안내한다.
+`common-messaging/sql/V1__common_tables.sql`에 `tb_otbx_evt_t`, `tb_prcs_evt_l`, `shedlock` 세 표가 있다. 표 · 열 이름은 DB 데이터 표준을 따르고, 이 파일은 DB 담당이 DB 원본 스키마에서 만든다(손으로 고치지 않는다). **jar에는 넣지 않는다.** 서비스마다 Flyway 이력이 따로라서, jar 안의 V1이 바뀌면 이미 올라간 서비스가 체크섬 불일치로 뜨지 않는다. `common-messaging`을 받는 서비스(user · contract · document · trade · notification)는 자기 `db/migration`에 복사본을 두고, 자기 표는 V2부터 쓴다. admin은 복사하지 않고 자기 표를 V1부터 쓴다. 이 파일을 바꿔야 하면 V1을 고치지 말고 서비스마다 새 버전 파일로 안내한다.
 
 ## 4. 서비스가 이 라이브러리를 쓰는 방법
 
@@ -119,6 +120,7 @@ dependencies {
 
 - 공통 빈은 **자동 설정(AutoConfiguration)이 아니라 컴포넌트 스캔**으로 올라온다. 서비스 시작 클래스에 `@SpringBootApplication(scanBasePackages = "com.br")`와 `@AutoConfigurationPackage(basePackages = "com.br")`가 있어야 한다. 두 번째 줄이 없으면 공통 엔티티와 리포지토리를 JPA가 못 찾는다.
 - 서비스에 남아 있는 `src/main/java/com/br/common` 복사본은 지운다. 같은 클래스가 두 곳에 있으면 어느 쪽이 쓰일지 알 수 없다.
+- DB 접속 세션 시간대를 UTC로 둔다: `spring.datasource.hikari.connection-init-sql: SET time_zone = '+00:00'`. outbox의 `mdfcn_dt`처럼 DB 기본값(`CURRENT_TIMESTAMP(3)`, `ON UPDATE`)으로 채워지는 열이 세션 시간대를 따른다.
 - Kafka 프로듀서는 `KafkaTemplate<String, String>`이어야 한다. 서비스의 key·value serializer를 `StringSerializer`로 둔다.
 
 ## 5. 공통에 넣을 것과 넣지 않을 것
@@ -155,10 +157,9 @@ dependencies {
 | 항목 | 지금 상태 |
 |---|---|
 | outbox 한 건이 계속 실패하면 | 그 뒤 이벤트가 전부 멈춘다(순서를 지키려고 `break`). 시도 횟수 상한·알람이 없다 |
-| 다 쓴 줄 정리 | `PUBLISHED` outbox 줄과 `processed_event` 줄을 지우는 배치가 없다 |
-| DB | `INSERT IGNORE`, `utc_timestamp(6)` 등 MariaDB/MySQL 전용 SQL이다 |
+| 다 쓴 줄 정리 | `PUBLISHED` outbox 줄과 `tb_prcs_evt_l` 줄을 지우는 배치가 없다 |
+| DB | `INSERT IGNORE`, `utc_timestamp(3)` 등 MariaDB/MySQL 전용 SQL이다 |
 | 예외 처리기 등록 | 컴포넌트 스캔에 기대므로 `scanBasePackages = "com.br"`가 없으면 공통 빈이 하나도 안 올라온다. AutoConfiguration으로 바꾸는 안은 보류 |
 | 가입 요청 토큰 | `X-Signup-Id`만 오고 `X-User-Id`가 없어 `@CurrentUser`로 못 받는다. user-service가 헤더를 직접 읽는다 |
 | PENDING(가입 전용) 토큰의 `X-User-Role` | gateway가 넣을 값이 미정. 지금은 `USER`, `ADMIN` 말고 다른 값이면 401 |
-| 표 이름 | `outbox_event`, `processed_event`는 DB DDL이 확정되면 한 번에 맞춘다 |
 | Lombok | 쓰지 않는다. getter·생성자를 직접 쓴다 |

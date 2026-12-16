@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
  *     ...
  * }
  * </pre>
- * 업무 처리가 실패해 롤백되면 processed_event 줄도 같이 사라져서 다시 받았을 때 다시 처리한다.
+ * 업무 처리가 실패해 롤백되면 tb_prcs_evt_l 줄도 같이 사라져서 다시 받았을 때 다시 처리한다.
  */
 @Component
 public class ProcessedEvents {
