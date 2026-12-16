@@ -7,7 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 이벤트를 보낸다. 실제로는 outbox_event 표에 한 줄을 쓰고, Kafka로 내보내는 일은 OutboxRelay가 한다.
+ * 이벤트를 보낸다. 실제로는 outbox 표(tb_otbx_evt_t)에 한 줄을 쓰고, Kafka로 내보내는 일은 OutboxRelay가 한다.
  * 상태 변경과 같은 트랜잭션 안에서만 부를 수 있다. 트랜잭션 밖에서 부르면 예외가 난다.
  *
  * <pre>
@@ -31,7 +31,8 @@ public class EventPublisher {
 
     /**
      * @param eventType  API 명세 이벤트 이름(= Kafka 토픽). 예: disburse-requested
-     * @param messageKey Kafka 키. 같은 키는 보낸 순서대로 받는다. 계약 이벤트는 contractId
+     * @param messageKey Kafka 키. 같은 키는 보낸 순서대로 받는다. 계약 이벤트는 contractId, 회원 이벤트는 userId.
+     *                   DB에는 숫자(aggr_sn)로 저장하므로 숫자가 아니면 IllegalArgumentException
      * @param payload    API 명세 이벤트 탭의 내용 칸을 담은 record
      */
     // MANDATORY : 기존 Outer 트랜잭션 있어야만 합류 , 없으면 에러

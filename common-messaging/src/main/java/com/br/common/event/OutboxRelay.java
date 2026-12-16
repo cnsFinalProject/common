@@ -16,9 +16,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * outbox_event의 PENDING 줄을 id 순서로 Kafka에 내보낸다.
+ * outbox 표(tb_otbx_evt_t)의 PENDING 줄을 sn 순서로 Kafka에 내보낸다.
  * ShedLock으로 여러 Pod 중 하나만 돌고, 한 건이라도 실패하면 그 뒤는 다음 차례로 미뤄 순서를 지킨다.
- * 보낸 뒤 PUBLISHED로 바꾸기 전에 죽으면 같은 이벤트가 한 번 더 나갈 수 있다. 받는 쪽은 processed_event로 거른다.
+ * 보낸 뒤 PUBLISHED로 바꾸기 전에 죽으면 같은 이벤트가 한 번 더 나갈 수 있다. 받는 쪽은 tb_prcs_evt_l로 거른다.
  */
 @Component
 public class OutboxRelay {

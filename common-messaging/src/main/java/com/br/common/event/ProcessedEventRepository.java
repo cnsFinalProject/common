@@ -13,8 +13,8 @@ public interface ProcessedEventRepository extends JpaRepository<ProcessedEvent, 
      */
     @Modifying
     @Query(value = """
-            insert ignore into processed_event (event_id, event_type, processed_at)
-            values (:eventId, :eventType, utc_timestamp(6))
+            insert ignore into tb_prcs_evt_l (evt_id, evt_type_cd, prcs_dt)
+            values (:eventId, :eventType, utc_timestamp(3))
             """, nativeQuery = true)
     int insertIfAbsent(String eventId, String eventType);
 }

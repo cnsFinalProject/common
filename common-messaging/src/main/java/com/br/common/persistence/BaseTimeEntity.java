@@ -7,17 +7,17 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 /**
- * created_at, updated_at을 갖는 표의 엔티티가 상속한다. 시각은 UTC Instant로 다룬다.
+ * crt_dt(생성일시), mdfcn_dt(수정일시)를 갖는 표의 엔티티가 상속한다(DB 데이터 표준의 공통 열). 시각은 UTC Instant로 다룬다.
  */
 @MappedSuperclass
 public abstract class BaseTimeEntity {
 
     @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = "crt_dt", nullable = false, updatable = false)
     private Instant createdAt;
 
     @UpdateTimestamp
-    @Column(name = "updated_at", nullable = false)
+    @Column(name = "mdfcn_dt", nullable = false)
     private Instant updatedAt;
 
     public Instant getCreatedAt() {
