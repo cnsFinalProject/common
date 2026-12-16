@@ -33,15 +33,15 @@ public class OutboxRelay {
 
     public OutboxRelay(OutboxEventRepository repository,
                        KafkaTemplate<String, String> kafkaTemplate,
-                       @Value("${nod.outbox.batch-size:100}") int batchSize,
-                       @Value("${nod.outbox.send-timeout-ms:5000}") long sendTimeoutMs) {
+                       @Value("${br.outbox.batch-size:100}") int batchSize,
+                       @Value("${br.outbox.send-timeout-ms:5000}") long sendTimeoutMs) {
         this.repository = repository;
         this.kafkaTemplate = kafkaTemplate;
         this.batchSize = batchSize;
         this.sendTimeoutMs = sendTimeoutMs;
     }
 
-    @Scheduled(fixedDelayString = "${nod.outbox.relay-delay-ms:1000}") // relay()가 완전히 끝난 뒤 1초 후
+    @Scheduled(fixedDelayString = "${br.outbox.relay-delay-ms:1000}") // relay()가 완전히 끝난 뒤 1초 후
     @SchedulerLock(name = "outbox-relay") // 기본 PT10M: batch 100건 × 5초 제한(최대 500초)보다 길어야 두 Pod가 겹치지 않는다
     public void relay() {
         publishPending();
@@ -49,6 +49,7 @@ public class OutboxRelay {
 
     /** 내보낸 건수를 돌려준다. 테스트에서는 이 메서드를 바로 부른다. */
     public int publishPending() {
+        // 카프카에 안보낸 애들 날짜 오름차순해서
         List<OutboxEvent> pending = repository.findByStatusOrderByIdAsc(OutboxEvent.Status.PENDING, Limit.of(batchSize));
         int sent = 0;
         for (OutboxEvent event : pending) {
@@ -73,6 +74,7 @@ public class OutboxRelay {
 
     private static ProducerRecord<String, String> toRecord(OutboxEvent event) {
         ProducerRecord<String, String> record =
+                // 토픽 , key  , value
                 new ProducerRecord<>(event.getEventType(), event.getMessageKey(), event.getPayload());
         record.headers().add(EventHeaders.EVENT_ID, event.getEventId().getBytes(StandardCharsets.UTF_8));
         if (event.getTraceId() != null) {
