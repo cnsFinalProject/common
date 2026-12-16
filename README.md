@@ -40,6 +40,8 @@ dependencies {
 @AutoConfigurationPackage(basePackages = "com.br")
 ```
 
+DB 접속 세션 시간대는 UTC로 둡니다(`spring.datasource.hikari.connection-init-sql: SET time_zone = '+00:00'`). DB 기본값으로 채워지는 시각 열(`mdfcn_dt` 등)이 세션 시간대를 따릅니다.
+
 `V1__common_tables.sql`(`tb_otbx_evt_t`, `tb_prcs_evt_l`, `shedlock`)은 jar에 넣지 않았습니다. 표 · 열 이름은 DB 데이터 표준을 따르고, DB 담당이 DB 원본 스키마에서 만든 파일입니다. 서비스마다 Flyway 이력이 따로 있어서, jar 안의 V1이 바뀌면 이미 올라간 서비스가 체크섬 불일치로 뜨지 않습니다. 기준 파일은 `common-messaging/sql/`에 두고, `common-messaging`을 받는 서비스는 자기 `db/migration`에 복사본을 그대로 둡니다. admin은 복사하지 않습니다.
 
 ## 버전 내기

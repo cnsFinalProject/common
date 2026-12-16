@@ -120,6 +120,7 @@ dependencies {
 
 - 공통 빈은 **자동 설정(AutoConfiguration)이 아니라 컴포넌트 스캔**으로 올라온다. 서비스 시작 클래스에 `@SpringBootApplication(scanBasePackages = "com.br")`와 `@AutoConfigurationPackage(basePackages = "com.br")`가 있어야 한다. 두 번째 줄이 없으면 공통 엔티티와 리포지토리를 JPA가 못 찾는다.
 - 서비스에 남아 있는 `src/main/java/com/br/common` 복사본은 지운다. 같은 클래스가 두 곳에 있으면 어느 쪽이 쓰일지 알 수 없다.
+- DB 접속 세션 시간대를 UTC로 둔다: `spring.datasource.hikari.connection-init-sql: SET time_zone = '+00:00'`. outbox의 `mdfcn_dt`처럼 DB 기본값(`CURRENT_TIMESTAMP(3)`, `ON UPDATE`)으로 채워지는 열이 세션 시간대를 따른다.
 - Kafka 프로듀서는 `KafkaTemplate<String, String>`이어야 한다. 서비스의 key·value serializer를 `StringSerializer`로 둔다.
 
 ## 5. 공통에 넣을 것과 넣지 않을 것
