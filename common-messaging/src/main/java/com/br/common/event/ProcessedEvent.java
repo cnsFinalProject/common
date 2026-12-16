@@ -6,6 +6,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
+// inbox 테이블
 @Entity
 @Table(name = "tb_prcs_evt_l")
 public class ProcessedEvent {

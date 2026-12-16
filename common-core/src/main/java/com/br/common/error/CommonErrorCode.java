@@ -3,7 +3,7 @@ package com.br.common.error;
 import org.springframework.http.HttpStatus;
 
 /**
- * 여러 서비스가 같이 쓰는 오류 코드. 이름과 HTTP 상태는 API 명세서 v0.6 「오류 코드」 탭을 따른다.
+ * 여러 서비스가 같이 쓰는 오류 코드.
  * 한 서비스만 쓰는 코드(CONTRACT_NOT_FOUND, VERSION_CONFLICT, PIN_LOCKED 등)는 각 서비스에서
  * {@link ErrorCode}를 구현한 enum으로 만든다.
  */

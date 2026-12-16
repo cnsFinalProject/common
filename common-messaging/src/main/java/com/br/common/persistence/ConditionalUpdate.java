@@ -8,6 +8,7 @@ import java.util.function.Supplier;
 /**
  * 상태 바꾸기는 엔티티 값을 바꾸는 방식(더티 체킹)이 아니라
  * "UPDATE ... WHERE id = ? AND status = ?" 쿼리로 하고, 바뀐 줄 수를 여기서 확인한다.
+ * 동시성 방지 위한 조건부 UPDATE (낙관적 락)
  * 송금 시작과 취소가 동시에 와도 한쪽만 1줄을 바꾸고 다른 쪽은 409 INVALID_STATE가 된다.
  *
  * <pre>
