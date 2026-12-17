@@ -70,11 +70,12 @@ common-messaging ──api──> common-web ──api──> common-core
 | `error.GlobalExceptionHandler` | 모든 예외를 `ErrorResponse`로 바꾼다. `@Valid` 실패 → 400 + `fieldErrors`, Feign 시간 초과(`RetryableException`) → 503, 없는 주소 → 404, 나머지 → 500 |
 | `web.GatewayHeaders` | gateway가 넘기는 헤더 이름. `X-User-Id`, `X-User-Role`, `X-Session-Id`, `X-Signup-Id`, `X-Device-Id`, `X-Trace-Id` |
 | `web.TraceIdFilter` | `X-Trace-Id`를 MDC `traceId`에 넣고 응답 헤더에도 싣는다. 없거나 형식이 이상하면 새로 만든다. `current()`로 꺼낸다 |
-| `web.CommonWebConfig` | `@CurrentUser` 리졸버를 등록한다 |
+| `web.CommonWebConfig` | `@CurrentUser` 리졸버와 `ServiceTokenInterceptor`(`/internal/**`에만)를 등록한다. `SERVICE_TOKEN`이 비어 있으면 시작할 때 경고 로그를 남긴다 |
+| `web.ServiceTokenInterceptor` | `/internal/**` 요청의 `X-Service-Token`을 환경 변수 `SERVICE_TOKEN`과 비교한다(걸리는 시간이 같은 비교). 없거나 다르면 401 `UNAUTHENTICATED`. `SERVICE_TOKEN`이 비어 있으면 모두 거절한다 |
 | `web.OpenApiConfig` | springdoc 공통 설정. 문서 제목은 `spring.application.name`. `AuthUser`는 문서 입력 칸에서 뺀다 |
 | `auth.CurrentUser`, `auth.AuthUser`, `auth.UserRole` | 컨트롤러 파라미터에 `@CurrentUser AuthUser user`를 붙이면 헤더로 채운다. `X-User-Id`나 `X-User-Role`이 없거나 이상하면 401. 역할은 `USER`, `ADMIN`뿐 |
 | `auth.CurrentUserArgumentResolver` | 위 동작을 하는 리졸버 |
-| `client.FeignCommonConfig` | `@EnableFeignClients(basePackages = "com.br")`. 모든 `@FeignClient`에 아래 두 빈을 건다. 실패한 호출을 다시 보내지 않는다 |
+| `client.FeignCommonConfig` | `@EnableFeignClients(basePackages = "com.br")`. 모든 `@FeignClient`에 아래 두 빈을 건다. 실패한 호출을 다시 보내지 않는다. `X-Service-Token`도 싣는다(값은 `SERVICE_TOKEN`, 비어 있으면 싣지 않음) |
 | `client.GatewayHeaderRelay` | 서비스 간 호출에 traceId와 사용자 헤더를 그대로 넘긴다. 요청 밖(Kafka 소비, `@Scheduled`)이면 traceId만 넘긴다. 코드에서 직접 넣은 헤더는 덮어쓰지 않는다 |
 | `client.InternalApiErrorDecoder` | 상대가 4xx + Error 모양이면 `InternalApiException`, 5xx면 503, 4xx인데 모양이 다르면 500 |
 | `client.InternalApiException`, `client.RemoteErrorCode` | 상대가 보낸 코드를 그대로 담는다. 잡지 않으면 같은 코드로 앱에 나간다. `e.is("CONTRACT_NOT_FOUND")`로 골라 바꾼다 |
@@ -121,6 +122,7 @@ dependencies {
 - 공통 빈은 **자동 설정(AutoConfiguration)이 아니라 컴포넌트 스캔**으로 올라온다. 서비스 시작 클래스에 `@SpringBootApplication(scanBasePackages = "com.br")`와 `@AutoConfigurationPackage(basePackages = "com.br")`가 있어야 한다. 두 번째 줄이 없으면 공통 엔티티와 리포지토리를 JPA가 못 찾는다.
 - 서비스에 남아 있는 `src/main/java/com/br/common` 복사본은 지운다. 같은 클래스가 두 곳에 있으면 어느 쪽이 쓰일지 알 수 없다.
 - DB 접속 세션 시간대를 UTC로 둔다: `spring.datasource.hikari.connection-init-sql: SET time_zone = '+00:00'`. outbox의 `mdfcn_dt`처럼 DB 기본값(`CURRENT_TIMESTAMP(3)`, `ON UPDATE`)으로 채워지는 열이 세션 시간대를 따른다.
+- 모든 서비스에 환경 변수 `SERVICE_TOKEN`을 넣는다. 모든 서비스가 같은 값이고, 내부 API를 받을 때 확인하는 값과 Feign으로 부를 때 싣는 값으로 함께 쓴다. 값은 k8s Secret에 두고 `.env.example`에는 이름만 적는다.
 - Kafka 프로듀서는 `KafkaTemplate<String, String>`이어야 한다. 서비스의 key·value serializer를 `StringSerializer`로 둔다.
 
 ## 5. 공통에 넣을 것과 넣지 않을 것
@@ -163,3 +165,4 @@ dependencies {
 | 가입 요청 토큰 | `X-Signup-Id`만 오고 `X-User-Id`가 없어 `@CurrentUser`로 못 받는다. user-service가 헤더를 직접 읽는다 |
 | PENDING(가입 전용) 토큰의 `X-User-Role` | gateway가 넣을 값이 미정. 지금은 `USER`, `ADMIN` 말고 다른 값이면 401 |
 | Lombok | 쓰지 않는다. getter·생성자를 직접 쓴다 |
+| 서비스 토큰 | 모든 서비스가 같은 값 하나라 누가 불렀는지는 구분하지 않는다. API마다 부를 수 있는 서비스를 제한하려면 서비스별 토큰으로 바꾼다 |
