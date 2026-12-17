@@ -1,7 +1,9 @@
 package com.br.common.client;
 
+import com.br.common.web.ServiceTokenInterceptor;
 import feign.RequestInterceptor;
 import feign.codec.ErrorDecoder;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,6 +22,16 @@ public class FeignCommonConfig {
     @Bean
     RequestInterceptor gatewayHeaderRelay() {
         return new GatewayHeaderRelay();
+    }
+
+    /** 받는 쪽 ServiceTokenInterceptor가 확인한다. Feign은 내부 API에만 쓰므로(외부 API는 RestClient) 토큰이 밖으로 나가지 않는다. */
+    @Bean
+    RequestInterceptor serviceToken(@Value("${SERVICE_TOKEN:}") String token) {
+        return template -> {
+            if (!token.isBlank()) {
+                template.header(ServiceTokenInterceptor.HEADER, token);
+            }
+        };
     }
 
     @Bean
