@@ -1,0 +1,13 @@
+// 서비스는 testImplementation으로만 받는다. 운영 jar에는 포함하지 않는다.
+dependencies {
+  api platform("org.springframework.boot:spring-boot-dependencies:${rootProject.springBootVersion}")
+  api project(':common-web')
+  api 'org.springframework.boot:spring-boot-test'
+  api 'org.springframework.boot:spring-boot-testcontainers'
+  api 'org.springframework:spring-test'
+  api 'org.springframework:spring-webmvc'
+  api 'jakarta.servlet:jakarta.servlet-api'
+  api 'org.testcontainers:testcontainers-mariadb'
+  api 'org.testcontainers:testcontainers-kafka'
+  runtimeOnly 'org.mariadb.jdbc:mariadb-java-client'
+}
