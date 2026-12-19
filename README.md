@@ -15,8 +15,11 @@
 | `common-core` | `error`의 `ErrorCode`·`CommonErrorCode`·`BusinessException`·`ErrorResponse`, `page.CursorPage` | `spring-web` (webmvc starter에 포함) |
 | `common-web` | `GlobalExceptionHandler`, `auth`(`@CurrentUser`), `web`(traceId 필터·Swagger), `client`(OpenFeign 공통 설정) | webmvc, openfeign, springdoc |
 | `common-messaging` | `event`(outbox 발행·중복 수신 막기·Kafka DLT), `persistence`(`BaseTimeEntity`, `ConditionalUpdate`, ShedLock) | data-jpa, kafka, shedlock |
+| `common-test` | 테스트용 MariaDB·Kafka `@ServiceConnection`, MockMvc Gateway 헤더 도우미 | `testImplementation`으로만 사용. Docker는 컨테이너 통합 테스트 실행 때 필요 |
 
 위 모듈이 아래 모듈을 끌고 옵니다. `common-messaging` 하나만 받으면 `common-web`, `common-core`도 같이 들어옵니다. admin-service는 이벤트를 쓰지 않고 DB에 공통 표가 없어 `common-web`만 받습니다.
+
+테스트에서만 사용하는 설정과 적용 예시는 [common-test 사용법](common-test/README.md)에 있습니다.
 
 스프링 라이브러리는 `compileOnly`로만 씁니다. 버전은 서비스의 starter가 정하고, 공통 모듈이 서비스의 스프링 버전을 바꾸지 않습니다. 대신 위 표의 의존성이 서비스 `build.gradle`에 있어야 합니다.
 
