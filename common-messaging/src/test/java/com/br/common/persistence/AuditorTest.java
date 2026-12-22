@@ -51,6 +51,13 @@ class AuditorTest {
     }
 
     @Test
+    void 이름_없는_설정이_뜨면_앞선_이름을_지운다() {
+        new AuditorConfig("trade-service");
+        new AuditorConfig("");
+        assertThat(Auditor.current()).isEqualTo("SVC:unknown-service");
+    }
+
+    @Test
     void DB_CHECK_모양과_맞는다() {
         String re = "^(MBR:[1-9][0-9]*|OPTR:[1-9][0-9]*|SVC:[a-z]+(-[a-z]+)*-service)$";
         request("42", "USER");

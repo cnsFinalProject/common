@@ -26,7 +26,7 @@ public final class Auditor {
             HttpServletRequest req = attrs.getRequest();
             String userId = req.getHeader(GatewayHeaders.USER_ID);
             if (userId != null && userId.matches("[1-9][0-9]{0,18}")) {
-                // shortcut: ADMIN 토큰의 X-User-Id가 운영자 ID(tb_optr_m.sn)라고 본다, admin 로그인 방식이 정해지면 다시 확인
+                // 게이트웨이는 토큰 subject를 X-User-Id로 넘긴다. 관리자 토큰을 만드는 admin-service는 subject에 운영자 ID(tb_optr_m.sn)를 넣어야 한다
                 return ("ADMIN".equals(req.getHeader(GatewayHeaders.USER_ROLE)) ? "OPTR:" : "MBR:") + userId;
             }
         }

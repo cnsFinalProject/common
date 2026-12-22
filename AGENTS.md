@@ -92,7 +92,7 @@ common-messaging ──api──> common-web ──api──> common-core
 | `event.KafkaCommonConfig` | 리스너 실패 시 1초 간격 3번 재시도 후 `<토픽>.DLT`로 보낸다. 이벤트 헤더의 traceId를 MDC에 넣는다 |
 | `event.EventHeaders` | Kafka 헤더 이름 `eventId`, `traceId` |
 | `persistence.BaseTimeEntity` | 공통 열 네 칸 `frst_rgtr_id`(최초등록자) · `crt_dt`(생성일시) · `last_mdfr_id`(최종수정자) · `mdfcn_dt`(수정일시, UTC `Instant`)을 가진 엔티티가 상속한다. 저장 · 수정 때 등록자 · 수정자를 `Auditor.current()`로 채운다. DB 데이터 표준의 공통 열 이름이다 |
-| `persistence.Auditor` | 등록자 · 수정자에 적을 값. 게이트웨이 헤더 `X-User-Id`가 있으면 `MBR:<회원 ID>`(역할 ADMIN이면 `OPTR:<운영자 ID>`), 없으면(예약 작업 · 이벤트 처리) `SVC:<spring.application.name>`. `@Modifying` 쿼리는 엔티티를 거치지 않으니 `last_mdfr_id = :actor`에 직접 넘긴다 |
+| `persistence.Auditor` | 등록자 · 수정자에 적을 값. 게이트웨이 헤더 `X-User-Id`가 있으면 `MBR:<회원 ID>`(역할 ADMIN이면 `OPTR:<운영자 ID>`. 게이트웨이가 토큰 subject를 그대로 넘기므로 관리자 토큰의 subject는 `tb_optr_m.sn`이어야 한다), 없으면(예약 작업 · 이벤트 처리) `SVC:<spring.application.name>`. `@Modifying` 쿼리는 엔티티를 거치지 않으니 `last_mdfr_id = :actor`에 직접 넘긴다 |
 | `persistence.ConditionalUpdate` | `UPDATE ... WHERE id = ? AND status = ?`가 바꾼 줄 수를 확인한다. 0줄이면 409 `INVALID_STATE` + `details.status` |
 | `persistence.SchedulingConfig` | `@EnableScheduling` + ShedLock(JDBC, DB 시각 사용, 기본 최대 10분) |
 
