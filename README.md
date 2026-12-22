@@ -14,7 +14,7 @@
 |---|---|---|
 | `common-core` | `error`의 `ErrorCode`·`CommonErrorCode`·`BusinessException`·`ErrorResponse`, `page.CursorPage` | `spring-web` (webmvc starter에 포함) |
 | `common-web` | `GlobalExceptionHandler`, `auth`(`@CurrentUser`), `web`(traceId 필터·Swagger), `client`(OpenFeign 공통 설정) | webmvc, openfeign, springdoc |
-| `common-messaging` | `event`(outbox 발행·중복 수신 막기·Kafka DLT), `persistence`(`BaseTimeEntity`, `ConditionalUpdate`, ShedLock) | data-jpa, kafka, shedlock |
+| `common-messaging` | `event`(outbox 발행·중복 수신 막기·Kafka DLT), `persistence`(`BaseTimeEntity`, `Auditor`, `ConditionalUpdate`, ShedLock) | data-jpa, kafka, shedlock |
 
 위 모듈이 아래 모듈을 끌고 옵니다. `common-messaging` 하나만 받으면 `common-web`, `common-core`도 같이 들어옵니다. admin-service는 이벤트를 쓰지 않고 DB에 공통 표가 없어 `common-web`만 받습니다.
 
