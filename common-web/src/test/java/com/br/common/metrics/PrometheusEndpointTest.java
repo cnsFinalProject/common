@@ -6,12 +6,14 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
@@ -83,17 +85,20 @@ class PrometheusEndpointTest {
         }
     }
 
+    /** 빌드하는 컴퓨터의 환경 변수와 JVM 속성은 빼고, 넘긴 인자와 common의 설정만으로 띄운다. */
     private static ConfigurableApplicationContext start(String... args) {
         String[] all = new String[args.length + 2];
         all[0] = "--server.port=0";
         all[1] = "--spring.application.name=sample-service";
         System.arraycopy(args, 0, all, 2, args.length);
-        return new SpringApplicationBuilder(SampleService.class).run(all);
+        return new SpringApplicationBuilder(SampleService.class).environment(new MockEnvironment()).run(all);
     }
 
     private HttpResponse<String> get(ConfigurableApplicationContext app, String path) throws Exception {
         String port = app.getEnvironment().getProperty("local.server.port");
-        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).build();
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .timeout(Duration.ofSeconds(30))
+                .build();
         return http.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
