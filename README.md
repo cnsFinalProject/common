@@ -46,7 +46,7 @@ DB 접속 세션 시간대는 UTC로 둡니다(`spring.datasource.hikari.connect
 
 모든 서비스에 환경 변수 `SERVICE_TOKEN`을 넣습니다. 모든 서비스가 같은 값이고, 내부 API(`/internal/**`)를 받을 때 확인하는 값과 Feign으로 부를 때 싣는 값으로 함께 씁니다. 값은 k8s Secret에 두고 `.env.example`에는 이름만 적습니다. 비어 있으면 그 서비스의 내부 API는 모두 401로 막힙니다.
 
-지표 주소 `/actuator/prometheus`는 처음에는 닫혀 있습니다(404). 배포 설정에서 환경 변수 `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,prometheus`를 주면 열립니다. 로그인 없이 읽을 수 있는 주소라 클러스터 안에서만 부르고, gateway 라우팅 표에는 넣지 않습니다. `*`로 열면 `env` 같은 다른 주소까지 열리므로 쓰지 않습니다. 직접 만드는 지표의 이름표에는 회원 ID나 계약 ID를 넣지 않습니다.
+지표 주소 `/actuator/prometheus`는 처음에는 닫혀 있습니다(404). 배포 설정에서 환경 변수 `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,prometheus`를 주면 열립니다. 로그인 없이 읽을 수 있는 주소라 클러스터 안에서만 부르고, gateway 라우팅 표에는 넣지 않습니다. `*`로 열면 `env` 같은 다른 주소까지 열리므로 쓰지 않습니다. 직접 만드는 지표의 이름표에는 회원 ID나 계약 ID를 넣지 않습니다. 다른 서버를 부를 때 주소에 번호를 이어 붙이면 그 번호가 이름표에 남으므로 `uri("/x/{id}", id)`처럼 씁니다.
 
 `V1__common_tables.sql`(`tb_otbx_evt_t`, `tb_prcs_evt_l`, `shedlock`)은 jar에 넣지 않았습니다. 표 · 열 이름은 DB 데이터 표준을 따르고, DB 담당이 DB 원본 스키마에서 만든 파일입니다. 서비스마다 Flyway 이력이 따로 있어서, jar 안의 V1이 바뀌면 이미 올라간 서비스가 체크섬 불일치로 뜨지 않습니다. 기준 파일은 `common-messaging/sql/`에 두고, `common-messaging`을 받는 서비스는 자기 `db/migration`에 복사본을 그대로 둡니다. admin은 복사하지 않습니다.
 
