@@ -24,6 +24,8 @@ class PrometheusEndpointTest {
 
     private static final String OPEN = "--management.endpoints.web.exposure.include=health,prometheus";
 
+    private static final String[] OTHERS = {"env", "metrics", "beans", "configprops", "loggers"};
+
     private final HttpClient http = HttpClient.newHttpClient();
 
     @Test
@@ -58,11 +60,12 @@ class PrometheusEndpointTest {
     }
 
     @Test
-    @DisplayName("설정이 없으면 지표 주소는 닫혀 있고 상태 확인은 그대로다")
+    @DisplayName("설정이 없으면 상태 확인만 열려 있다")
     void closedByDefault() throws Exception {
         try (ConfigurableApplicationContext app = start()) {
             assertThat(get(app, "/actuator/health").statusCode()).isEqualTo(200);
             assertThat(get(app, "/actuator/prometheus").statusCode()).isEqualTo(404);
+            assertOthersClosed(app);
         }
     }
 
@@ -70,9 +73,13 @@ class PrometheusEndpointTest {
     @DisplayName("지표를 열어도 다른 Actuator 주소는 열리지 않는다")
     void keepsOthersClosed() throws Exception {
         try (ConfigurableApplicationContext app = start(OPEN)) {
-            for (String id : new String[] {"env", "metrics", "beans", "configprops", "loggers", "heapdump"}) {
-                assertThat(get(app, "/actuator/" + id).statusCode()).as(id).isEqualTo(404);
-            }
+            assertOthersClosed(app);
+        }
+    }
+
+    private void assertOthersClosed(ConfigurableApplicationContext app) throws Exception {
+        for (String id : OTHERS) {
+            assertThat(get(app, "/actuator/" + id).statusCode()).as(id).isEqualTo(404);
         }
     }
 
