@@ -13,12 +13,14 @@
 | 모듈 | 들어 있는 것 | 서비스에 있어야 하는 의존성 |
 |---|---|---|
 | `common-core` | `error`의 `ErrorCode`·`CommonErrorCode`·`BusinessException`·`ErrorResponse`, `page.CursorPage` | `spring-web` (webmvc starter에 포함) |
-| `common-web` | `GlobalExceptionHandler`, `auth`(`@CurrentUser`), `web`(traceId 필터·Swagger), `client`(OpenFeign 공통 설정) | webmvc, openfeign, springdoc |
+| `common-web` | `GlobalExceptionHandler`, `auth`(`@CurrentUser`), `web`(traceId 필터·Swagger), `client`(OpenFeign 공통 설정), Prometheus 지표 라이브러리 | webmvc, openfeign, springdoc, actuator(지표를 낼 때) |
 | `common-messaging` | `event`(outbox 발행·중복 수신 막기·Kafka DLT), `persistence`(`BaseTimeEntity`, `Auditor`, `ConditionalUpdate`, ShedLock) | data-jpa, kafka, shedlock |
 
 위 모듈이 아래 모듈을 끌고 옵니다. `common-messaging` 하나만 받으면 `common-web`, `common-core`도 같이 들어옵니다. admin-service는 이벤트를 쓰지 않고 DB에 공통 표가 없어 `common-web`만 받습니다.
 
 스프링 라이브러리는 `compileOnly`로만 씁니다. 버전은 서비스의 starter가 정하고, 공통 모듈이 서비스의 스프링 버전을 바꾸지 않습니다. 대신 위 표의 의존성이 서비스 `build.gradle`에 있어야 합니다.
+
+예외는 `common-web`의 `micrometer-registry-prometheus` 하나입니다. 서비스에 실려야 지표가 나오므로 `runtimeOnly`로 넣습니다. 버전은 서비스의 `io.spring.dependency-management`가 자기 Spring Boot에 맞춰 다시 고릅니다.
 
 ## 서비스에서 쓰기
 
@@ -43,6 +45,8 @@ dependencies {
 DB 접속 세션 시간대는 UTC로 둡니다(`spring.datasource.hikari.connection-init-sql: SET time_zone = '+00:00'`). DB 기본값으로 채워지는 시각 열(`mdfcn_dt` 등)이 세션 시간대를 따릅니다.
 
 모든 서비스에 환경 변수 `SERVICE_TOKEN`을 넣습니다. 모든 서비스가 같은 값이고, 내부 API(`/internal/**`)를 받을 때 확인하는 값과 Feign으로 부를 때 싣는 값으로 함께 씁니다. 값은 k8s Secret에 두고 `.env.example`에는 이름만 적습니다. 비어 있으면 그 서비스의 내부 API는 모두 401로 막힙니다.
+
+지표 주소 `/actuator/prometheus`는 처음에는 닫혀 있습니다(404). 배포 설정에서 환경 변수 `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,prometheus`를 주면 열립니다. 로그인 없이 읽을 수 있는 주소라 클러스터 안에서만 부르고, gateway 라우팅 표에는 넣지 않습니다. `*`로 열면 `env` 같은 다른 주소까지 열리므로 쓰지 않습니다. 직접 만드는 지표의 이름표에는 회원 ID나 계약 ID를 넣지 않습니다.
 
 `V1__common_tables.sql`(`tb_otbx_evt_t`, `tb_prcs_evt_l`, `shedlock`)은 jar에 넣지 않았습니다. 표 · 열 이름은 DB 데이터 표준을 따르고, DB 담당이 DB 원본 스키마에서 만든 파일입니다. 서비스마다 Flyway 이력이 따로 있어서, jar 안의 V1이 바뀌면 이미 올라간 서비스가 체크섬 불일치로 뜨지 않습니다. 기준 파일은 `common-messaging/sql/`에 두고, `common-messaging`을 받는 서비스는 자기 `db/migration`에 복사본을 그대로 둡니다. admin은 복사하지 않습니다.
 
