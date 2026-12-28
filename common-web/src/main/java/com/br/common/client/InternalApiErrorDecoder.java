@@ -17,7 +17,7 @@ import tools.jackson.databind.json.JsonMapper;
  * <ul>
  *   <li>4xx이고 본문이 명세의 Error 모양이면 InternalApiException. 코드, 상태, 문장, details를 그대로 싣는다.
  *       잡지 않으면 앱에도 같은 오류가 나간다. 다르게 답해야 하면 부르는 쪽에서 잡아서 바꾼다.</li>
- *   <li>401 UNAUTHENTICATED는 UPSTREAM_UNAVAILABLE(503). 사용자의 로그인이 아니라 서비스 토큰이 틀린 것이다.</li>
+ *   <li>401 UNAUTHENTICATED와 본문 없는 401은 UPSTREAM_UNAVAILABLE(503). 사용자의 로그인이 아니라 서비스 토큰이 틀린 것이다.</li>
  *   <li>5xx는 UPSTREAM_UNAVAILABLE(503).</li>
  *   <li>4xx인데 Error 모양이 아니면 주소나 설정을 잘못 쓴 것이라 INTERNAL_ERROR(500).</li>
  * </ul>

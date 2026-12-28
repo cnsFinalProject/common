@@ -83,6 +83,7 @@ class UpstreamFailureLogTest {
 
         assertThat(logged()).doesNotContain(LOGIN_ID).doesNotContain("by-login-id")
                 .contains("UPSTREAM_UNAVAILABLE", "UserApi#findByLoginId(String)", "SocketTimeoutException");
+        assertThat(logs.list).allMatch(event -> event.getThrowableProxy() == null);
     }
 
     @Test
@@ -97,6 +98,7 @@ class UpstreamFailureLogTest {
         handler.handleUpstreamTimeout(e);
 
         assertThat(logged()).doesNotContain(LOGIN_ID).contains("UserApi#findByLoginId(String)", "ConnectException");
+        assertThat(logs.list).allMatch(event -> event.getThrowableProxy() == null);
     }
 
     @Test

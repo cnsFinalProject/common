@@ -77,7 +77,7 @@ common-messaging ──api──> common-web ──api──> common-core
 | `auth.CurrentUserArgumentResolver` | 위 동작을 하는 리졸버 |
 | `client.FeignCommonConfig` | `@EnableFeignClients(basePackages = "com.br")`. 모든 `@FeignClient`에 아래 두 빈을 건다. 실패한 호출을 다시 보내지 않는다. `X-Service-Token`도 싣는다(값은 `SERVICE_TOKEN`, 비어 있으면 싣지 않음) |
 | `client.GatewayHeaderRelay` | 서비스 간 호출에 traceId와 사용자 헤더를 그대로 넘긴다. 요청 밖(Kafka 소비, `@Scheduled`)이면 traceId만 넘긴다. 코드에서 직접 넣은 헤더는 덮어쓰지 않는다 |
-| `client.InternalApiErrorDecoder` | 상대가 4xx + Error 모양이면 `InternalApiException`, 401 `UNAUTHENTICATED`(서비스 토큰이 틀림)와 5xx면 503, 4xx인데 모양이 다르면 500 |
+| `client.InternalApiErrorDecoder` | 상대가 4xx + Error 모양이면 `InternalApiException`, 401 `UNAUTHENTICATED`(서비스 토큰이 틀림), 본문 없는 401, 5xx면 503, 4xx인데 모양이 다르면 500 |
 | `client.InternalApiException`, `client.RemoteErrorCode` | 상대가 보낸 코드를 그대로 담는다. 잡지 않으면 같은 코드로 앱에 나간다. `e.is("CONTRACT_NOT_FOUND")`로 골라 바꾼다 |
 
 ### common-messaging
