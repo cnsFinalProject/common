@@ -11,10 +11,12 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.kafka.core.KafkaTemplate;
 
 class OutboxRelayTest {
@@ -40,6 +42,23 @@ class OutboxRelayTest {
         verify(repository, never()).markPublished(eq(3L), any());
     }
 
+    @Test
+    void 밤에_생긴_이벤트를_다음_날_보내도_생긴_시각을_싣는다() {
+        Instant night = Instant.parse("2026-12-28T14:00:00Z"); // 한국 시각 밤 11시
+        OutboxEvent event = event(1L, "7");
+        when(event.getCreatedAt()).thenReturn(night);
+        when(repository.findByStatusOrderByIdAsc(eq(OutboxEvent.Status.PENDING), any())).thenReturn(List.of(event));
+        when(kafka.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
+
+        assertThat(relay.publishPending()).isEqualTo(1);
+
+        ArgumentCaptor<ProducerRecord<String, String>> sent = ArgumentCaptor.captor();
+        verify(kafka).send(sent.capture());
+        assertThat(sent.getValue().timestamp()).isEqualTo(night.toEpochMilli());
+        assertThat(sent.getValue().partition()).isNull();
+        assertThat(sent.getValue().key()).isEqualTo("7");
+    }
+
     private static OutboxEvent event(long id, String key) {
         OutboxEvent event = mock(OutboxEvent.class);
         when(event.getId()).thenReturn(id);
@@ -47,6 +66,7 @@ class OutboxRelayTest {
         when(event.getMessageKey()).thenReturn(key);
         when(event.getPayload()).thenReturn("{}");
         when(event.getEventId()).thenReturn("evt-" + id);
+        when(event.getCreatedAt()).thenReturn(Instant.EPOCH);
         return event;
     }
 }
