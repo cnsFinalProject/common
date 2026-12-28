@@ -22,14 +22,15 @@ common-messaging ──api──> common-web ──api──> common-core
 | 모듈 | 들어 있는 것 | 서비스에 있어야 하는 starter |
 |---|---|---|
 | `common-core` | 오류 코드·오류 응답·커서 페이지 | `spring-web` (webmvc starter에 포함) |
-| `common-web` | 예외 처리기, `@CurrentUser`, traceId 필터, Swagger, OpenFeign 공통 설정 | webmvc, openfeign, springdoc |
+| `common-web` | 예외 처리기, `@CurrentUser`, traceId 필터, Swagger, OpenFeign 공통 설정, Prometheus 지표 라이브러리 | webmvc, openfeign, springdoc, actuator(지표를 낼 때) |
 | `common-messaging` | outbox 발행, 중복 수신 막기, Kafka 재시도·DLT, JPA 공통, ShedLock | data-jpa, kafka, shedlock |
 
 - 서비스는 `common-messaging` 하나만 받으면 세 모듈이 다 들어온다. 모듈끼리의 의존은 `api project(...)`로 걸려서 pom에도 적힌다.
 - admin-service는 `common-web`만 받는다. 이벤트를 보내지도 받지도 않고, `admin_db`에 공통 표(outbox · 처리 이력 · shedlock)가 없다. `common-messaging`을 받으면 `OutboxRelay`가 없는 표를 1초마다 조회한다.
-- 스프링 라이브러리는 전부 `compileOnly`다. 실제 버전은 서비스의 starter가 정한다. 그래서 공통 모듈이 서비스의 스프링 버전을 바꾸지 않는다. 대신 서비스 `build.gradle`에 위 표의 starter가 있어야 한다.
+- 스프링 라이브러리는 전부 `compileOnly`다(예외는 아래 줄 하나). 실제 버전은 서비스의 starter가 정한다. 그래서 공통 모듈이 서비스의 스프링 버전을 바꾸지 않는다. 대신 서비스 `build.gradle`에 위 표의 starter가 있어야 한다.
+- 예외: `common-web`의 `micrometer-registry-prometheus`는 `runtimeOnly`다. `compileOnly`면 pom에 적히지 않아 서비스에 실리지 않고 `/actuator/prometheus`가 404다. 버전은 서비스의 `io.spring.dependency-management`가 자기 Spring Boot에 맞춰 다시 고른다. 주소를 여는 설정(`management.endpoints.web.exposure.include`)은 배포 쪽에 두고 여기 넣지 않는다.
 - `compileOnly`는 모듈 사이에 넘어가지 않는다. 아래 모듈의 스프링 타입을 컴파일하려면 그 모듈 `build.gradle`에도 다시 적는다(`common-messaging`이 webmvc를 다시 적는 이유).
-- 팀 기준 버전은 루트 `build.gradle`의 `ext`에 있다. Spring Boot 4.1.3, Spring Cloud 2025.1.5, springdoc 3.1.1, ShedLock 7.12.0, Java 21. 서비스가 올리면 여기도 같이 올린다.
+- 팀 기준 버전은 루트 `build.gradle`의 `ext`에 있다. Spring Boot 4.2.0, Spring Cloud 2026.0.0, springdoc 3.3.0, ShedLock 7.12.0, Micrometer 1.18.0(Boot가 관리하는 값), Java 21. 서비스가 올리면 여기도 같이 올린다.
 - 패키지는 전부 `com.br.common`이다. 서비스들의 `chore/common-skeleton`에 복사돼 있던 코드를 이름 그대로 옮겨서, 서비스는 import를 바꾸지 않는다.
 
 ## 3. 코드 지도
@@ -137,7 +138,7 @@ dependencies {
 ## 6. 고칠 때 지킬 것
 
 - 공개 클래스·메서드 이름과 시그니처를 바꾸면 쓰는 서비스가 깨진다. 지우거나 바꾸기보다 새로 더하고, 어쩔 수 없으면 새 버전으로 내고 PR에 영향 서비스를 적는다.
-- 새 스프링 의존이 필요하면 `compileOnly`로 더하고 README 표와 이 파일 2절 표에 서비스가 넣어야 할 starter를 적는다.
+- 새 스프링 의존이 필요하면 `compileOnly`로 더하고 README 표와 이 파일 2절 표에 서비스가 넣어야 할 starter를 적는다. `runtimeOnly`는 서비스에 그대로 실리므로 2절의 예외 말고는 쓰지 않는다.
 - 오류 코드 이름·HTTP 상태·문장은 API 명세서 v0.6 「오류 코드」 탭과 맞춘다. 명세서와 다르게 바꾸지 않는다.
 - 상태 변경은 `ConditionalUpdate` 방식(조건부 UPDATE)을 쓴다. 엔티티 값을 바꿔 저장하는 방식으로 바꾸지 않는다.
 - 리포지토리 쿼리의 `:id` 같은 이름 파라미터는 컴파일 옵션 `-parameters`에 기대고 있다. 루트 `build.gradle`에서 빼지 않는다.

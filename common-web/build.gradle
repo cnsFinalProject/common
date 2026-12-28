@@ -5,4 +5,23 @@ dependencies {
   compileOnly 'org.springframework.boot:spring-boot-starter-webmvc'
   compileOnly 'org.springframework.cloud:spring-cloud-starter-openfeign'
   compileOnly "org.springdoc:springdoc-openapi-starter-webmvc-ui:${rootProject.springdocVersion}"
+
+  // 지표를 Prometheus 형식으로 내보내는 라이브러리. compileOnly면 서비스에 실리지 않아 /actuator/prometheus가 생기지 않는다.
+  // 주소를 여는 설정은 배포 쪽에 둔다.
+  runtimeOnly "io.micrometer:micrometer-registry-prometheus:${rootProject.micrometerVersion}"
+
+  testImplementation 'org.springframework.boot:spring-boot-starter-actuator'
 }
+
+// 테스트에는 compileOnly도 실려서, 지표 라이브러리를 compileOnly로 바꿔도 테스트는 통과한다.
+// 서비스가 받는 목록(runtimeClasspath)에 들어 있는지 따로 본다.
+tasks.register('checkMetricsRuntime') {
+  def runtime = configurations.runtimeClasspath
+  inputs.files(runtime)
+  doLast {
+    if (!runtime.files.any { it.name.startsWith('micrometer-registry-prometheus') }) {
+      throw new GradleException('micrometer-registry-prometheus가 runtimeOnly가 아니라 서비스에 실리지 않습니다.')
+    }
+  }
+}
+tasks.named('check') { dependsOn 'checkMetricsRuntime' }
