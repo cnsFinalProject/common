@@ -1,7 +1,9 @@
 package com.br.common.error;
 
 import com.br.common.web.TraceIdFilter;
+import feign.FeignException;
 import feign.RetryableException;
+import feign.codec.EncodeException;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -77,11 +79,28 @@ public class GlobalExceptionHandler {
         return respond(CommonErrorCode.VALIDATION_FAILED, List.of());
     }
 
-    /** 다른 서비스를 부르다 시간 초과나 연결 실패. 다시 보내지 않고 바로 503으로 답한다. */
+    /**
+     * 다른 서비스를 부르다 시간 초과나 연결 실패. 다시 보내지 않고 바로 503으로 답한다.
+     * 예외 메시지에는 호출 주소가 들어 있고 주소에 아이디 같은 값이 실릴 수 있어, 어느 호출인지와 원인 종류만 남긴다.
+     */
     @ExceptionHandler(RetryableException.class)
     public ResponseEntity<ErrorResponse> handleUpstreamTimeout(RetryableException e) {
-        log.warn("UPSTREAM_UNAVAILABLE {}", e.getMessage());
+        log.warn("UPSTREAM_UNAVAILABLE {} {}", callName(e), causeName(e));
         return respond(CommonErrorCode.UPSTREAM_UNAVAILABLE, List.of());
+    }
+
+    /**
+     * 다른 서비스가 200으로 답했는데 본문을 읽지 못함. 응답 모양이 명세와 다르거나(DecodeException), 헤더만 오고 끊긴 것이다.
+     * 예외 메시지와 스택에는 호출 주소와 응답 본문의 값이 실릴 수 있어 남기지 않는다.
+     */
+    @ExceptionHandler(FeignException.class)
+    public ResponseEntity<ErrorResponse> handleUpstreamBody(FeignException e) {
+        if (e instanceof EncodeException) {
+            // 요청을 만들다 실패해 부르지도 않은 것이다. 이 서비스의 버그라 스택이 있어야 찾는다
+            return handleUnexpected(e);
+        }
+        log.error("INTERNAL_ERROR 내부 호출 응답을 읽지 못함 {} {}", callName(e), causeName(e));
+        return respond(CommonErrorCode.INTERNAL_ERROR, List.of());
     }
 
     /** 없는 주소, 맞지 않는 메서드. gateway와 같이 404 NOT_FOUND로 답한다. */
@@ -94,6 +113,19 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception e) {
         log.error("INTERNAL_ERROR", e);
         return respond(CommonErrorCode.INTERNAL_ERROR, List.of());
+    }
+
+    /** 「UserClient#getSummary(Long)」 같은 호출 이름. InternalApiErrorDecoder가 찍는 것과 같은 모양이다 */
+    private static String callName(FeignException e) {
+        if (!e.hasRequest() || e.request().requestTemplate() == null
+                || e.request().requestTemplate().methodMetadata() == null) {
+            return "(호출 이름 없음)";
+        }
+        return e.request().requestTemplate().methodMetadata().configKey();
+    }
+
+    private static String causeName(Throwable e) {
+        return (e.getCause() == null ? e : e.getCause()).getClass().getSimpleName();
     }
 
     private static ResponseEntity<ErrorResponse> respond(ErrorCode code, List<ErrorResponse.FieldError> fieldErrors) {
