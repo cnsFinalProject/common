@@ -41,11 +41,13 @@ public class GlobalExceptionHandler {
         return respond(code, e.getMessage(), List.of(), e.getDetails());
     }
 
-    /** @RequestBody의 @Valid 실패 */
+    /** @RequestBody와 쿼리 파라미터 DTO의 @Valid 실패, 쿼리 파라미터 DTO의 타입 변환 실패 */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleBodyValidation(MethodArgumentNotValidException e) {
         List<ErrorResponse.FieldError> fieldErrors = e.getBindingResult().getFieldErrors().stream()
-                .map(fe -> new ErrorResponse.FieldError(fe.getField(), fe.getDefaultMessage()))
+                // 타입 변환 실패의 기본 문구에는 내부 클래스 이름이 들어 있어 내보내지 않는다.
+                .map(fe -> new ErrorResponse.FieldError(fe.getField(),
+                        fe.isBindingFailure() ? "올바른 값을 입력해 주세요." : fe.getDefaultMessage()))
                 .toList();
         return respond(CommonErrorCode.VALIDATION_FAILED, fieldErrors);
     }
