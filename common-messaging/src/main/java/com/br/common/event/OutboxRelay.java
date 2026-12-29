@@ -74,8 +74,9 @@ public class OutboxRelay {
 
     private static ProducerRecord<String, String> toRecord(OutboxEvent event) {
         ProducerRecord<String, String> record =
-                // 토픽 , key  , value
-                new ProducerRecord<>(event.getEventType(), event.getMessageKey(), event.getPayload());
+                // 토픽, 파티션(키로 정함), 시각, key, value. 발행이 늦어져도 받는 쪽이 이벤트가 생긴 시각을 알 수 있게 싣는다
+                new ProducerRecord<>(event.getEventType(), null, event.getCreatedAt().toEpochMilli(),
+                        event.getMessageKey(), event.getPayload());
         record.headers().add(EventHeaders.EVENT_ID, event.getEventId().getBytes(StandardCharsets.UTF_8));
         if (event.getTraceId() != null) {
             record.headers().add(EventHeaders.TRACE_ID, event.getTraceId().getBytes(StandardCharsets.UTF_8));

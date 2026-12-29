@@ -105,4 +105,8 @@ public class OutboxEvent {
     public int getAttempts() {
         return attempts;
     }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
 }
